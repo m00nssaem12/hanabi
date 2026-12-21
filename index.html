@@ -763,7 +763,7 @@ function buildPlayer(){
     return `<div class="hand ${S.order[S.turn]===id?'turn':''} ${isT?'target':''}" data-p="${id}">
       <div class="hn"><span style="width:12px;height:16px;border:2px solid #111;background:${seatColor(S,id)}"></span>${esc(nameOf(id))}${S.order[S.turn]===id?'<span class="tag gold">차례</span>':''}
         ${myTurn ? `<button class="btn small" style="margin-left:auto" onclick="pickTarget('${id}')">${isT?'선택됨':'힌트 주기'}</button>` : ''}</div>
-      <div class="cards">${hand.map(cd => `<div class="slotwrap">${faceHTML(cd, (preview.includes(cd.i)?'hl ':'') + (lh.to===id && lh.ids.includes(cd.i)?'new':''))}${marksHTML(cd)}</div>`).join('')}</div>
+      <div class="cards">${hand.map(cd => `<div class="slotwrap">${faceHTML(cd, (preview.includes(cd.i)?'hl ':'') + (lh.to===id && lh.ids.includes(cd.i)?'new':''))}${help ? marksHTML(cd) : ''}</div>`).join('')}</div>
     </div>`;
   }).join('');
   const myHand = S.hands[me.id] || [];
@@ -916,7 +916,8 @@ function openMonitor(){
   mon.list = db.ref(LIST);
   mon.list.on('value', snap => {
     const all = snap.val() || {}, cut = now() - ROOM_LIST_HOURS * 3600e3;
-    const codes = Object.keys(all).filter(c => all[c].host === TID && (all[c].created||0) > cut);
+    const keep = now() - ROOM_CLEAN_HOURS * 3600e3;
+    const codes = Object.keys(all).filter(c => all[c].host === TID && (all[c].created||0) > keep);
     codes.forEach(c => { if(mon.subs[c]) return; mon.data[c] = { s:null }; const r = db.ref(`${NODE}/${c}/s`); r.on('value', x => { const v = x.val(); if(mon.data[c]) mon.data[c].s = v ? normState(v) : null; monDraw(); }); mon.subs[c] = r; });
     Object.keys(mon.subs).forEach(c => { if(!codes.includes(c)){ mon.subs[c].off(); delete mon.subs[c]; delete mon.data[c]; } });
     monDraw();
