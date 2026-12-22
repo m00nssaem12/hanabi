@@ -14,7 +14,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:#1b2440;color:var(--ink);font-family:'Noto Sans KR',sans-serif;-webkit-tap-highlight-color:transparent}
 body{min-height:100vh;display:flex;flex-direction:column}
-#app{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:14px}
+#app{flex:1;width:100%;max-width:1320px;margin:0 auto;padding:14px}
 footer{text-align:center;font-size:12px;color:#9aa3c0;padding:10px}
 h1,h2,h3{margin:0}
 .btn{display:inline-block;border:2px solid var(--ink);background:#fff;color:var(--ink);padding:11px 18px;font:700 17px 'Noto Sans KR';border-radius:6px;box-shadow:0 3px 0 var(--ink);cursor:pointer;user-select:none}
@@ -161,6 +161,46 @@ label.opt{display:flex;align-items:center;gap:8px;font-size:16px;padding:4px 0}
 .mini{width:22px;height:30px;border:1.5px solid #111;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font:900 13px 'Noto Serif KR',serif;color:#fff}
 .mini.w{color:#333}
 .mstat{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;font-weight:700;margin-bottom:6px}
+
+/* 큰 화면에서 크게 */
+@media (min-width:760px){
+footer{font-size:14px}
+.btn{padding:13px 21px;font:700 20px 'Noto Sans KR'}
+.btn.small{padding:7px 14px;font-size:17px}
+.link{font:17px 'Noto Sans KR'}
+input[type=text],input[type=password],textarea{font:700 24px 'Noto Sans KR';padding:12px 14px}
+textarea{font:19px 'Noto Sans KR'}
+label.opt{font-size:19px}
+.seg button{padding:9px 16px;font:700 19px 'Noto Sans KR'}
+.note{font-size:17px}
+.warnmsg{font-size:18px}
+.logo{font:900 77px 'Noto Serif KR',serif}
+.logo-sub{font-size:20px}
+.menu .btn{font-size:24px;padding:16px}
+.card{--w:77px}
+.mk{font:700 13px 'Noto Sans KR'}
+.slot{--w:77px;font:900 26px 'Noto Serif KR',serif}
+.fw .lb{font-size:14px}
+.tk span{font-size:17px}
+.deck .card{--w:41px}
+.tag{padding:2px 9px;font-size:16px}
+.me .card{--w:89px}
+.hb{font:900 20px 'Noto Sans KR'}
+.log{font-size:18px}
+.dchip{font:900 17px 'Noto Serif KR',serif}
+.code{font:900 70px 'Noto Sans KR'}
+.chip{font-size:19px}
+.chip .x{font:700 17px 'Noto Sans KR'}
+.st{font-size:14px}
+.urlbox{font:17px monospace}
+.roomrow .rc{font-size:22px}
+.fxmsg{font:900 36px 'Noto Serif KR',serif}
+.endbox .sc{font:900 96px 'Noto Serif KR',serif}
+.turnbar .who{font-size:24px}
+.mrow .nm{font-size:17px}
+.mini{font:900 16px 'Noto Serif KR',serif}
+.mstat{font-size:17px}
+}
 </style>
 </head>
 <body>
@@ -543,7 +583,7 @@ function createForm(){
   if(!needFb()) return;
   const st = { viewer:true, help:false, title:'', name:'' };
   const draw = () => {
-    $app.innerHTML = `<div class="panel" style="max-width:540px;margin:20px auto">
+    $app.innerHTML = `<div class="panel" style="max-width:648px;margin:20px auto">
       <h2>방 만들기</h2>
       <div class="mt"><b>방 이름</b> <span class="note">(비워 두면 방 코드로 표시)</span></div>
       <div class="mt"><input type="text" id="cTitle" maxlength="12" placeholder="예: 1모둠" value="${esc(st.title)}"></div>
@@ -604,7 +644,7 @@ let listRef = null;
 function stopRoomList(){ if(listRef){ listRef.off(); listRef = null; } }
 function joinForm(){
   if(!needFb()) return;
-  $app.innerHTML = `<div class="panel" style="max-width:520px;margin:20px auto">
+  $app.innerHTML = `<div class="panel" style="max-width:624px;margin:20px auto">
     <h2>방 들어가기</h2>
     <div class="mt"><input type="text" id="jCode" maxlength="4" placeholder="방 코드 4글자" style="text-transform:uppercase;letter-spacing:6px;text-align:center;font-size:28px"></div>
     <div class="mt"><input type="text" id="jName" maxlength="8" placeholder="내 이름"></div>
@@ -698,7 +738,7 @@ function chipsHTML(){
 }
 function buildLobby(){
   const n = Object.keys(S.players||{}).length, host = isHost(), showQR = (host || me.viewer) && !S.locked;
-  $app.innerHTML = `<div class="panel" style="max-width:780px;margin:6px auto">
+  $app.innerHTML = `<div class="panel" style="max-width:936px;margin:6px auto">
     <div class="row" style="justify-content:space-between"><h2>${esc(clean(S.title||'대기실'))}</h2>
       <div class="row">${host?`<button class="btn small" onclick="toggleLock()">${S.locked?'잠금 풀기':'방 잠그기'}</button>`:''}<button class="btn small" onclick="leaveRoom()">${host?'방 닫기':'나가기'}</button></div></div>
     <div class="lobby-top mt">
@@ -706,7 +746,7 @@ function buildLobby(){
         ${(host||me.viewer)?`<div class="row mt" style="justify-content:center"><button class="btn small" onclick="copyRoomURL('${me.code}')">주소 복사</button><button class="btn small" onclick="showQR('${me.code}')">QR 크게 보기</button></div>`:''}</div>
       ${showQR?`<div class="center"><div class="qr-box" id="lobbyQR"></div><div class="note mt">카메라로 찍으면 바로 들어와요</div></div>`:''}
     </div>
-    <div class="note mt center">${S.locked?'<b>잠긴 방</b> · 새 친구는 들어올 수 없어요':"'방 들어가기'에서 코드를 입력하거나 방 목록에서 고르세요"}</div>
+    <div class="note mt center">${S.locked?'<b>잠긴 방</b> · 새 친구는 들어올 수 없어요':"'방 들어가기'에서 코드를 입력하거나 QR코드를 찍으세요"}</div>
     <div class="mt2"><b>참가자 ${n}명</b> <span class="note">(${MIN_P}~${MAX_P}명 · ${n<=3?'한 사람 5장':'한 사람 4장'})</span></div>
     <div class="mt">${n ? chipsHTML() : '<span class="note">아직 아무도 없어요</span>'}</div>
     <div class="note mt">힌트 표시 도움 ${S.settings && S.settings.help ? '켬' : '끔'}</div>
@@ -804,7 +844,7 @@ function confirmDiscard(){ const i = ui.sel; if(i == null) return; if(S.info >= 
 function buildBoardView(){
   // 전자칠판: 손패는 보여 주지 않음 (학생이 자기 카드를 보면 안 되니까)
   const cur = S.order[S.turn];
-  $app.style.maxWidth = '1300px';
+  $app.style.maxWidth = '1560px';
   $app.innerHTML = `<div class="turnbar"><div class="who">${esc(nameOf(cur))}의 차례</div>
     <div class="row"><span >${S.title ? esc(clean(S.title)) + ' · ' : ''}${me.code}</span>${isHost()?`<button class="btn small" onclick="leaveRoom()">방 닫기</button>`:''}</div></div>
     ${boardHTML(true)}
@@ -1008,7 +1048,7 @@ function monCard(c){
 function monRender(){
   if(!mon.list || mon.screen !== 'monitor') return;
   const codes = Object.keys(mon.data).filter(c => mon.data[c].s).sort((a,b) => (mon.data[a].s.title||a).localeCompare(mon.data[b].s.title||b, 'ko'));
-  $app.style.maxWidth = '1400px';
+  $app.style.maxWidth = '1680px';
   $app.innerHTML = `<div class="turnbar"><div class="who">선생님 모니터 <span class="note">내가 만든 방 ${codes.length}개</span></div>
     <div class="row"><button class="btn dark small" onclick="monCreateForm()">방 만들기</button><button class="btn small" onclick="monExit()">나가기</button></div></div>
     ${codes.length ? `<div class="mon-grid">${codes.map(monCard).join('')}</div>` : '<div class="panel center"><b>아직 만든 방이 없어요</b><div class="mt"><button class="btn dark" onclick="monCreateForm()">방 만들기</button></div></div>'}
