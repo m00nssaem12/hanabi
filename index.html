@@ -170,16 +170,16 @@ label.opt{display:flex;align-items:center;gap:8px;font-size:16px;padding:4px 0}
 <script>
 /* ================= Firebase ================= */
 const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyB7E-A8Tfv30VGSKBIUhmxBHMf4U7hlflc",
-  authDomain: "lasvegas-e9826.firebaseapp.com",
-  databaseURL: "https://lasvegas-e9826-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "lasvegas-e9826",
-  storageBucket: "lasvegas-e9826.firebasestorage.app",
-  messagingSenderId: "757593935887",
-  appId: "1:757593935887:web:445c283238217b5dacd37a"
+  apiKey: "AIzaSyC8LU2sTDaV04vaI63sB2qQimYGXBKdgBk",
+  authDomain: "hanabi-b28a7.firebaseapp.com",
+  databaseURL: "https://hanabi-b28a7-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "hanabi-b28a7",
+  storageBucket: "hanabi-b28a7.firebasestorage.app",
+  messagingSenderId: "465312573507",
+  appId: "1:465312573507:web:d1d6e845f04712dc940cf6"
 };
-const NODE = 'lasvegas/hanabiRooms';
-const LIST = 'lasvegas/hanabiLobby';
+const NODE = 'hanabiRooms';
+const LIST = 'hanabiLobby';
 const ROOM_LIST_HOURS = 3, ROOM_CLEAN_HOURS = 12;
 const MASTER_PW = 'M00N';
 const MIN_P = 2, MAX_P = 5;
@@ -222,6 +222,11 @@ function attachFilter(input, btn){
 let db = null, offset = 0;
 try{ if(FIREBASE_CONFIG.apiKey){ firebase.initializeApp(FIREBASE_CONFIG); db = firebase.database(); db.ref('.info/serverTimeOffset').on('value', s => offset = s.val() || 0); } }catch(e){ console.error(e); db = null; }
 const now = () => Date.now() + offset;
+// 서버가 응답하지 않으면 계속 기다리지 않고 알려 주기
+function withTimeout(p, ms){ return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms || 10000))]); }
+function netFail(){ modal(`<h2>서버에 연결하지 못했어요</h2><p>지금 접속한 사람이 너무 많거나 인터넷이 끊겼을 수 있어요. 잠시 뒤 다시 해 보세요.</p><p class="note">무료 Firebase는 한 프로젝트에 동시에 100명까지만 연결돼요. 자주 이러면 선생님께 알려 주세요.</p><div class="row mt"><button class="btn" onclick="closeModal()">닫기</button></div>`); }
+let connected = false;
+try{ if(db) db.ref('.info/connected').on('value', s => { connected = !!s.val(); }); }catch(e){}
 const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rid = () => Math.random().toString(36).slice(2, 10);
@@ -573,15 +578,16 @@ async function cleanOldRooms(){
 async function createRoom(opts){
   if(!opts.noClean) cleanOldRooms();
   let code = '';
-  for(let i=0;i<10;i++){ code = genCode(); if(!(await db.ref(`${NODE}/${code}/s/phase`).once('value')).exists()) break; }
+  try{ for(let i=0;i<10;i++){ code = genCode(); if(!(await withTimeout(db.ref(`${NODE}/${code}/s/phase`).once('value'))).exists()) break; } }catch(e){ netFail(); return null; }
   const id = opts.viewer ? TID : rid();
   const s = { phase:'lobby', host:id, title:opts.title||'', locked:false, ban:localBan(), settings:{ help: !!opts.help } };
   if(!opts.viewer) s.players = { [id]: { name:opts.name, on:true, t:Date.now() } };
   const TS = firebase.database.ServerValue.TIMESTAMP;
   try{
-    await db.ref(`${NODE}/${code}`).set({ created:TS, s });
+    await withTimeout(db.ref(`${NODE}/${code}`).set({ created:TS, s }));
     await db.ref(`${LIST}/${code}`).set({ created:TS, title:s.title, n: opts.viewer?0:1, phase:'lobby', locked:false, host:id });
-  }catch(e){ console.error(e); modal(`<h2>방을 만들 수 없어요</h2><p>Firebase 규칙에서 lasvegas 노드가 열려 있는지 확인해 주세요.</p><div class="row mt"><button class="btn" onclick="closeModal()">닫기</button></div>`); return null; }
+  }catch(e){ console.error(e); if(e && e.message === 'timeout'){ netFail(); return null; } modal(`<h2>방을 만들 수 없어요</h2><p>Firebase 규칙에서 hanabiRooms와 hanabiLobby 노드가 열려 있는지 확인해 주세요.</p><div class="row mt"><button class="btn" onclick="closeModal()">닫기</button></div>`); return null; }
+  rememberRoom(code);
   if(opts.noEnter) return code;
   enterRoom(code, id, opts.name||'', !!opts.viewer);
   return code;
@@ -629,8 +635,8 @@ async function joinRoom(code, name){
   code = (code||'').trim().toUpperCase(); name = (name||'').trim().slice(0,8);
   if(!/^[A-Z0-9]{4}$/.test(code)){ toast('방 코드 4글자를 확인해 주세요'); return; }
   if(!name){ toast('이름을 입력해 주세요'); return; }
-  const s = (await db.ref(`${NODE}/${code}/s`).once('value')).val();
-  if(!s){ toast('그런 방이 없어요'); return; }
+  const s = ((await withTimeout(db.ref(`${NODE}/${code}/s`).once('value')).catch(() => null)) || { val:() => null }).val();
+  if(!s){ if(!connected){ netFail(); return; } toast('그런 방이 없어요'); return; }
   pendingBan = arr(s.ban);
   if(hasBad(name)){ toast('이름에 쓸 수 없는 말이 있어요'); return; }
   const players = s.players || {}, same = Object.keys(players).find(k => players[k].name === name);
@@ -887,20 +893,40 @@ function banEditor(){
   document.getElementById('bSave').onclick = () => { localStorage.setItem('hanabi_ban', JSON.stringify(list())); toast(`금지어 ${list().length}개 저장했어요`); };
   document.getElementById('bTry').onclick = () => { document.getElementById('bRes').innerHTML = hasBad(document.getElementById('bTest').value, list()) ? '<b>걸러져요</b> (쓸 수 없는 말)' : '쓸 수 있는 말이에요'; };
 }
-async function roomManager(){
+// 이 기기에서 만든 방 코드 기억 (나도 참여로 만든 방 포함)
+function myRooms(){ try{ const a = JSON.parse(localStorage.getItem('hanabi_mine')||'[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function rememberRoom(c){ try{ const a = myRooms().filter(x => x !== c); a.push(c); localStorage.setItem('hanabi_mine', JSON.stringify(a.slice(-50))); }catch(e){} }
+function isMine(c, r){ return (r && r.host === TID) || myRooms().includes(c); }
+// 방 관리: 이 기기에서 만든 방만 보이고, 그 방만 지울 수 있음 (다른 선생님 방은 건드리지 않음)
+function roomManager(){
   if(!needFb()) return;
-  modal(`<h2>방 관리</h2><div id="rmList" class="note">불러오는 중…</div>
-    <div class="row mt2"><button class="btn" id="rmAll">하나비 방 모두 지우기</button><button class="btn" onclick="settingsMenu()">뒤로</button></div>`);
+  modal(`<h2>방 관리</h2><p class="note">이 기기에서 만든 방만 보여요. 다른 선생님이 만든 방은 보이지 않고 지울 수도 없어요.</p><div id="rmList" class="note mt">불러오는 중…</div>
+    <div class="row mt2"><button class="btn" id="rmAll">내가 만든 방 모두 지우기</button><button class="btn" onclick="settingsMenu()">뒤로</button></div>`);
   const ph = { lobby:'대기 중', play:'게임 중', end:'끝남' };
+  let mine = [];
   const draw = async () => {
-    const all = (await db.ref(LIST).once('value')).val() || {}, box = document.getElementById('rmList'); if(!box) return;
-    const codes = Object.keys(all).sort((a,b) => (all[b].created||0) - (all[a].created||0));
-    box.innerHTML = codes.length ? codes.map(c => `<div class="roomrow" style="cursor:default"><span class="rc">${c}</span><span class="rt">${esc(all[c].title||'')} <span class="note">${ph[all[c].phase]||''} · ${all[c].n||0}명</span></span><button class="btn small" data-del="${c}">지우기</button></div>`).join('') : '열려 있는 방이 없어요';
-    box.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if(!confirm(b.dataset.del + ' 방을 지울까요?')) return; await db.ref().update({ [`${NODE}/${b.dataset.del}`]:null, [`${LIST}/${b.dataset.del}`]:null }); draw(); });
+    let all = {};
+    try{ all = (await withTimeout(db.ref(LIST).once('value'))).val() || {}; }catch(e){ netFail(); return; }
+    const box = document.getElementById('rmList'); if(!box) return;
+    mine = Object.keys(all).filter(c => isMine(c, all[c])).sort((a,b) => (all[b].created||0) - (all[a].created||0));
+    box.innerHTML = mine.length ? mine.map(c => {
+      const r = all[c], t = r.created ? new Date(r.created).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
+      return `<div class="roomrow" style="cursor:default"><span class="rc">${c}</span><span class="rt">${esc(r.title||'')} <span class="note">${ph[r.phase]||''} · ${r.n||0}명 · ${t}</span></span><button class="btn small" data-del="${c}">지우기</button></div>`;
+    }).join('') : '이 기기에서 만든 방이 없어요';
+    box.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      const c = b.dataset.del; if(!confirm(c + ' 방을 지울까요? 그 방의 학생들은 처음 화면으로 돌아가요.')) return;
+      await db.ref().update({ [`${NODE}/${c}`]: null, [`${LIST}/${c}`]: null }); draw();
+    });
   };
   draw();
-  document.getElementById('rmAll').onclick = async () => { if(!confirm('하나비 방을 모두 지울까요?')) return; await db.ref().update({ [NODE]:null, [LIST]:null }); toast('모두 지웠어요'); draw(); };
+  document.getElementById('rmAll').onclick = async () => {
+    if(!mine.length){ toast('지울 방이 없어요'); return; }
+    if(!confirm(`이 기기에서 만든 하나비 방 ${mine.length}개를 지울까요?`)) return;
+    const u = {}; mine.forEach(c => { u[`${NODE}/${c}`] = null; u[`${LIST}/${c}`] = null; });
+    await db.ref().update(u); toast('내가 만든 방을 지웠어요'); draw();
+  };
 }
+
 
 /* ================= 선생님 모니터 ================= */
 const mon = { list:null, subs:{}, data:{}, raf:0, screen:'monitor' };
